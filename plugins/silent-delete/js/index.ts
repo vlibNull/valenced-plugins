@@ -1,3 +1,4 @@
+import { ToastActionCreators } from "@valenced/discord/actions";
 import { Stores } from "@valenced/discord/flux";
 import { lookupModule, lookupModules } from "@valenced/modules/finders";
 import { withProps } from "@valenced/modules/finders/filters";
@@ -8,6 +9,14 @@ const SUPPRESS_NOTIFICATIONS = 1 << 12; // 4096 (@silent)
 const STEP_DELAY_MS = 200;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const toast = (text: string) => {
+  try {
+    ToastActionCreators.open("silent-delete-status", { text });
+  } catch {
+    console.log("[SilentDelete]", text);
+  }
+};
+
 const unpatches: Array<() => void> = [];
 
 interface DeleteModule {
@@ -44,84 +53,79 @@ export default plugin({
       withProps<RestAPIModule>("get", "post", "del")
     );
 
-    if (!RestAPI) {
-      console.error("[SilentDelete] Could not find RestAPI module");
-      return;
-    }
-
     let hookedCount = 0;
 
-    for (const [mod] of lookupModules(
-      withProps<DeleteModule>("deleteMessage")
-    )) {
-      if (typeof mod?.deleteMessage !== "function") continue;
+    if (RestAPI) {
+      for (const [mod] of lookupModules(
+        withProps<DeleteModule>("deleteMessage")
+      )) {
+        if (typeof mod?.deleteMessage !== "function") continue;
 
-      const unpatch = instead(mod, "deleteMessage", async (args, orig) => {
-        const [channelId, originalId] = args as [
-          string,
-          string,
-          ...unknown[],
-        ];
+        const unpatch = instead(mod, "deleteMessage", async (args, orig) => {
+          const [channelId, originalId] = args as [
+            string,
+            string,
+            ...unknown[],
+          ];
 
-        const MessageStore = Stores.MessageStore as unknown as
-          | MessageStoreInstance
-          | undefined;
-        const UserStore = Stores.UserStore as unknown as
-          | UserStoreInstance
-          | undefined;
+          const MessageStore = Stores.MessageStore as unknown as
+            | MessageStoreInstance
+            | undefined;
+          const UserStore = Stores.UserStore as unknown as
+            | UserStoreInstance
+            | undefined;
 
-        const msg = MessageStore?.getMessage(channelId, originalId);
-        const me = UserStore?.getCurrentUser();
+          const msg = MessageStore?.getMessage(channelId, originalId);
+          const me = UserStore?.getCurrentUser();
 
-        if (!msg || !me || msg.author?.id !== me.id) {
-          return orig(...args);
-        }
-
-        try {
-          // 1. Send placeholder with nonce = originalId
-          const res = await RestAPI.post({
-            url: `/channels/${channelId}/messages`,
-            body: {
-              content: PLACEHOLDER_TEXT,
-              nonce: originalId,
-              flags: SUPPRESS_NOTIFICATIONS,
-            },
-          });
-
-          const placeholderId = res?.body?.id;
-          await sleep(STEP_DELAY_MS);
-
-          // 2. Delete the placeholder message
-          if (placeholderId) {
-            await RestAPI.del({
-              url: `/channels/${channelId}/messages/${placeholderId}`,
-            });
-            await sleep(STEP_DELAY_MS);
+          if (!msg || !me || msg.author?.id !== me.id) {
+            toast(`SD skip: ch=${typeof channelId} msg=${Boolean(msg)} me=${Boolean(me)}`);
+            return orig(...args);
           }
 
-          // 3. Delete the original server-side message
-          await RestAPI.del({
-            url: `/channels/${channelId}/messages/${originalId}`,
-          });
-          return;
-        } catch (err) {
-          console.warn("[SilentDelete] Failed, falling back to normal delete:", err);
-          return orig(...args);
-        }
-      });
+          try {
+            const res = await RestAPI.post({
+              url: `/channels/${channelId}/messages`,
+              body: {
+                content: PLACEHOLDER_TEXT,
+                nonce: originalId,
+                flags: SUPPRESS_NOTIFICATIONS,
+              },
+            });
 
-      unpatches.push(unpatch);
-      hookedCount++;
+            const placeholderId = res?.body?.id;
+            toast(`SD post OK: ph=${placeholderId ?? "none"}`);
+            await sleep(STEP_DELAY_MS);
+
+            if (placeholderId) {
+              await RestAPI.del({
+                url: `/channels/${channelId}/messages/${placeholderId}`,
+              });
+              await sleep(STEP_DELAY_MS);
+            }
+
+            await RestAPI.del({
+              url: `/channels/${channelId}/messages/${originalId}`,
+            });
+            return;
+          } catch (err) {
+            toast(`SD err: ${err instanceof Error ? err.message : String(err)}`);
+            return orig(...args);
+          }
+        });
+
+        unpatches.push(unpatch);
+        hookedCount++;
+      }
     }
 
-    console.log(`[SilentDelete] hooked ${hookedCount} deleteMessage module(s)`);
+    toast(`SD start: RestAPI=${Boolean(RestAPI)} hooked=${hookedCount}`);
   },
 
   stop() {
     while (unpatches.length > 0) {
       unpatches.pop()?.();
     }
-    console.log("[SilentDelete] stopped");
   },
 });
 
