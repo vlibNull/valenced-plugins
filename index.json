@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "My Plugin Repository",
+  "description": "Example plugin repository from the Valenced plugin template.",
+  "plugins": {
+    "com.null000.silent-delete": {
+      "name": "Silent Delete",
+      "description": "Ported by Null from Vencord's SilentDelete.",
+      "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.0.0.zip",
+          "sha256": "99cf7a75d156fb608f91af0d67da0cf47756f7e98e975b6fab239d90db0a5b66",
+          "size": 1331,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
