@@ -102,8 +102,8 @@ export default function SettingsComponent({
 						<TableSwitchRow
 							icon={<TableRowAssetIcon name="TerminalIcon" />}
 							label="Toggle SilentDelete"
-							value={setting('enabled')}
-							onValueChange={debug => storage.set({ enabled })}
+							value={setting('pluginEnabled')}
+							onValueChange={debug => storage.set({ pluginEnabled })}
 						/>
 					</TableRowGroup>
 				</Stack>

@@ -1,6 +1,6 @@
 export interface Settings {
 	// Toggle the plugin on or off...
-	enabled: boolean
+	pluginEnabled: boolean
 	/** Text the message is replaced with before it is deleted. */
 	replacementText: string
 	/** Extra wait (ms) after the replacement is visible, before deleting it. */
@@ -16,7 +16,7 @@ export interface Settings {
 }
 
 export const DefaultSettings: Settings = {
-	enabled: true,
+	pluginEnabled: true,
 	replacementText: '** **',
 	deleteDelay: 100,
 	suppressNotifications: true,
