@@ -1,4 +1,3 @@
-
 import { ToastActionCreators } from "@valenced/discord/actions";
 import { Stores } from "@valenced/discord/flux";
 import {
@@ -110,7 +109,6 @@ function getRestAPI(): RestAPI | undefined {
   } catch (error) {
     log("REST API lookup failed", error);
   }
-
   return undefined;
 }
 
@@ -121,7 +119,6 @@ function isOwnMessage(
   try {
     const message = messageStore.getMessage(channelId, messageId);
     const currentUserId = authenticationStore.getId();
-
     return Boolean(
       message &&
       message.author?.id &&
@@ -216,11 +213,9 @@ async function silentDeleteMessage(
     if (replacementId && !originalDeleted) {
       try {
         const api = getRestAPI();
-
         await api?.del({
           url: `/channels/${channelId}/messages/${replacementId}`,
         });
-
         log("Cleaned up replacement after failure", replacementId);
       } catch (cleanupError) {
         log("Replacement cleanup failed", cleanupError);
@@ -245,10 +240,24 @@ function scanAndPatch(): number {
     for (const [mod, moduleId] of matches) {
       if (!mod || typeof mod !== "object") continue;
 
-      const target = mod as object;
-      const actions = mod as Partial<MessageActionsModule>;
+      // Determine which object actually holds deleteMessage.
+      // Discord often puts action functions on the default export.
+      let target: any = mod;
+      let actions = mod as Partial<MessageActionsModule>;
 
-      if (typeof actions.deleteMessage !== "function") continue;
+      if (typeof actions.deleteMessage !== "function") {
+        const defaultExport = (mod as { default?: unknown }).default;
+        if (
+          defaultExport &&
+          typeof (defaultExport as Partial<MessageActionsModule>)
+            .deleteMessage === "function"
+        ) {
+          target = defaultExport;
+          actions = defaultExport as Partial<MessageActionsModule>;
+        } else {
+          continue; // No deleteMessage found on this module.
+        }
+      }
 
       found++;
 
@@ -256,7 +265,7 @@ function scanAndPatch(): number {
 
       try {
         const unpatch = instead(
-          actions as MessageActionsModule,
+          target,
           "deleteMessage",
           async (args, original) => {
             const [channelId, messageId] = args;
@@ -362,4 +371,3 @@ export default plugin({
     toast(`SilentDelete: stopped; removed ${count} hook(s)`);
   },
 });
-
