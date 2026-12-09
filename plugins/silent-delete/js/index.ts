@@ -1,5 +1,5 @@
 import { Stores } from "@valenced/discord/flux";
-import { lookupModule, waitForModules } from "@valenced/modules/finders";
+import { lookupModule, lookupModules } from "@valenced/modules/finders";
 import { withProps } from "@valenced/modules/finders/filters";
 import { instead } from "@valenced/patcher";
 
@@ -8,24 +8,14 @@ const SUPPRESS_NOTIFICATIONS = 1 << 12; // 4096 (@silent)
 const STEP_DELAY_MS = 200;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const bypassIds = new Set<string>();
+const unpatches: Array<() => void> = [];
 
-let unpatch: (() => void) | undefined;
-let unsubActions: (() => void) | undefined;
-let unsubRest: (() => void) | undefined;
-
-interface MessageActionsModule {
+interface DeleteModule {
   deleteMessage: (
     channelId: string,
     messageId: string,
     ...rest: unknown[]
   ) => Promise<unknown>;
-  sendMessage: (
-    channelId: string,
-    message: Record<string, unknown>,
-    promise?: unknown,
-    options?: Record<string, unknown>
-  ) => Promise<{ body?: { id?: string } }>;
 }
 
 interface RestAPIModule {
@@ -34,8 +24,7 @@ interface RestAPIModule {
     url: string;
     body: Record<string, unknown>;
   }) => Promise<{ body?: { id?: string } }>;
-  patch: (...args: unknown[]) => Promise<unknown>;
-  del: (...args: unknown[]) => Promise<unknown>;
+  del: (opts: { url: string }) => Promise<unknown>;
 }
 
 interface MessageStoreInstance {
@@ -51,116 +40,87 @@ interface UserStoreInstance {
 
 export default plugin({
   start() {
-    const restFilter = withProps<RestAPIModule>("get", "post", "patch", "del");
-    let [restApi] = lookupModule(restFilter);
+    const [RestAPI] = lookupModule(
+      withProps<RestAPIModule>("get", "post", "del")
+    );
 
-    if (!restApi) {
-      unsubRest = waitForModules(restFilter, (mod) => {
-        if (!restApi) restApi = mod;
-      });
+    if (!RestAPI) {
+      console.error("[SilentDelete] Could not find RestAPI module");
+      return;
     }
 
-    const hookMessageActions = (MessageActions: MessageActionsModule) => {
-      if (unpatch) return;
+    let hookedCount = 0;
 
-      unpatch = instead(
-        MessageActions,
-        "deleteMessage",
-        async (args, orig) => {
-          const [channelId, originalId] = args as [
-            string,
-            string,
-            ...unknown[],
-          ];
+    for (const [mod] of lookupModules(
+      withProps<DeleteModule>("deleteMessage")
+    )) {
+      if (typeof mod?.deleteMessage !== "function") continue;
 
-          if (bypassIds.has(originalId)) {
-            bypassIds.delete(originalId);
-            return orig(...args);
-          }
+      const unpatch = instead(mod, "deleteMessage", async (args, orig) => {
+        const [channelId, originalId] = args as [
+          string,
+          string,
+          ...unknown[],
+        ];
 
-          const MessageStore = Stores.MessageStore as unknown as
-            | MessageStoreInstance
-            | undefined;
-          const UserStore = Stores.UserStore as unknown as
-            | UserStoreInstance
-            | undefined;
+        const MessageStore = Stores.MessageStore as unknown as
+          | MessageStoreInstance
+          | undefined;
+        const UserStore = Stores.UserStore as unknown as
+          | UserStoreInstance
+          | undefined;
 
-          const msg = MessageStore?.getMessage(channelId, originalId);
-          const me = UserStore?.getCurrentUser();
+        const msg = MessageStore?.getMessage(channelId, originalId);
+        const me = UserStore?.getCurrentUser();
 
-          if (!msg || !me || msg.author?.id !== me.id) {
-            return orig(...args);
-          }
-
-          try {
-            let placeholderId: string | undefined;
-
-            if (restApi) {
-              const res = await restApi.post({
-                url: `/channels/${channelId}/messages`,
-                body: {
-                  content: PLACEHOLDER_TEXT,
-                  nonce: originalId,
-                  enforce_nonce: false,
-                  flags: SUPPRESS_NOTIFICATIONS,
-                },
-              });
-              placeholderId = res?.body?.id;
-            } else {
-              const res = await MessageActions.sendMessage(
-                channelId,
-                { content: PLACEHOLDER_TEXT, validNonShortcutEmojis: [] },
-                undefined,
-                { nonce: originalId }
-              );
-              placeholderId = res?.body?.id;
-            }
-
-            await sleep(STEP_DELAY_MS);
-
-            if (placeholderId) {
-              bypassIds.add(placeholderId);
-              await orig(channelId, placeholderId);
-              await sleep(STEP_DELAY_MS);
-            }
-          } catch (err) {
-            console.warn(
-              "[SilentDelete] Nonce replacement failed, deleting normally:",
-              err
-            );
-          }
-
-          bypassIds.add(originalId);
+        if (!msg || !me || msg.author?.id !== me.id) {
           return orig(...args);
         }
-      );
 
-      console.log("[SilentDelete] hooked MessageActions.deleteMessage");
-    };
+        try {
+          // 1. Send placeholder with nonce = originalId
+          const res = await RestAPI.post({
+            url: `/channels/${channelId}/messages`,
+            body: {
+              content: PLACEHOLDER_TEXT,
+              nonce: originalId,
+              flags: SUPPRESS_NOTIFICATIONS,
+            },
+          });
 
-    const actionsFilter = withProps<MessageActionsModule>(
-      "deleteMessage",
-      "sendMessage"
-    );
-    const [existingActions] = lookupModule(actionsFilter);
+          const placeholderId = res?.body?.id;
+          await sleep(STEP_DELAY_MS);
 
-    if (existingActions) {
-      hookMessageActions(existingActions);
-    } else {
-      unsubActions = waitForModules(actionsFilter, hookMessageActions);
+          // 2. Delete the placeholder message
+          if (placeholderId) {
+            await RestAPI.del({
+              url: `/channels/${channelId}/messages/${placeholderId}`,
+            });
+            await sleep(STEP_DELAY_MS);
+          }
+
+          // 3. Delete the original server-side message
+          await RestAPI.del({
+            url: `/channels/${channelId}/messages/${originalId}`,
+          });
+          return;
+        } catch (err) {
+          console.warn("[SilentDelete] Failed, falling back to normal delete:", err);
+          return orig(...args);
+        }
+      });
+
+      unpatches.push(unpatch);
+      hookedCount++;
     }
 
-    console.log("[SilentDelete] started");
+    console.log(`[SilentDelete] hooked ${hookedCount} deleteMessage module(s)`);
   },
 
   stop() {
-    unsubActions?.();
-    unsubActions = undefined;
-    unsubRest?.();
-    unsubRest = undefined;
-    unpatch?.();
-    unpatch = undefined;
-    bypassIds.clear();
+    while (unpatches.length > 0) {
+      unpatches.pop()?.();
+    }
     console.log("[SilentDelete] stopped");
   },
 });
