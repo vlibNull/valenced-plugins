@@ -1,5 +1,5 @@
 export interface Settings {
-	// Toggle the plugin on or off...
+	/** Toggle the plugin on or off... **/
 	pluginEnabled: boolean
 	/** Text the message is replaced with before it is deleted. */
 	replacementText: string

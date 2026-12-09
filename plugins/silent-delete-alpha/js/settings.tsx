@@ -76,6 +76,12 @@ export default function SettingsComponent({
 					</TableRowGroup>
 					<TableRowGroup title="Deletion">
 						<TableSwitchRow
+                                                     icon={<TableRowAssetIcon name="TerminalIcon" />}
+                                                     label="Toggle SilentDelete"
+                                                     value={setting('pluginEnabled')}
+                                                     onValueChange={pluginEnabled => storage.set({ pluginEnabled })}
+                                                />
+						<TableSwitchRow
 							icon={<TableRowAssetIcon name="TrashIcon" />}
 							label="Delete original"
 							subLabel="Also delete the original message. If disabled, it returns after a restart."
@@ -98,12 +104,6 @@ export default function SettingsComponent({
 							label="Debug logging"
 							value={setting('debug')}
 							onValueChange={debug => storage.set({ debug })}
-						/>
-						<TableSwitchRow
-							icon={<TableRowAssetIcon name="TerminalIcon" />}
-							label="Toggle SilentDelete"
-							value={setting('pluginEnabled')}
-							onValueChange={debug => storage.set({ pluginEnabled })}
 						/>
 					</TableRowGroup>
 				</Stack>
