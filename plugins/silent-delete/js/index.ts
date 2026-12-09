@@ -114,7 +114,17 @@ export default plugin({
       hookedCount++;
     }
 
-    toast(`SD start: hooked=${hookedCount}`);
+//    toast(`SD start: hooked=${hookedCount}`);
+    let count = 0;
+
+    for (const [mod, id] of lookupModules(
+      withProps("deleteMessage")
+    )) {
+      count++;
+      console.log("[SilentDelete] Found:", id, Object.keys(mod ?? {}));
+    }
+
+    toast(`Diagnostic: matches=${count}`);
   },
 
   stop() {
