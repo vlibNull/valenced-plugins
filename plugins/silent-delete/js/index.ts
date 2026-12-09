@@ -43,7 +43,7 @@ export default plugin({
     let hookedCount = 0;
 
     for (const [mod] of lookupModules(
-      withProps<MessageActionsModule>("deleteMessage", "sendMessage", "editMessage")
+      withProps<MessageActionsModule>("deleteMessage")
     )) {
       if (typeof mod?.deleteMessage !== "function") continue;
 
