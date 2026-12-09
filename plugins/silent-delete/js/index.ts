@@ -41,7 +41,7 @@ const SUPPRESS_NOTIFICATIONS_FLAG = 1 << 12
 
 const REPLACEMENT_WAIT_TIMEOUT = 3000
 const REPLACEMENT_POLL_INTERVAL = 50
-const ORIGINAL_DELETE_DELAY = 100
+const ORIGINAL_DELETE_DELAY = 50
 
 const sleep = (ms: number) =>
 	new Promise<void>(resolve => setTimeout(resolve, ms))
