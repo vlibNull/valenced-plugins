@@ -93,8 +93,9 @@ export default plugin<{ jsonStorage: Settings }>({
 
 				cleanup(
 					instead(http, 'del', function (args, original) {
-						if(!pluginEnabled) {
-							return Reflect.apply(original, this, args)
+						if (!settings().pluginEnabled) {
+    							log('Plugin disabled - allowing normal deletion')
+    							return Reflect.apply(original, this, args)
 						}
 						const [request] = args
 						const match =
