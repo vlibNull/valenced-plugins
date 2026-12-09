@@ -8,7 +8,7 @@
       "description": "Ported by Null from Vencord's SilentDelete.",
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "channels": {
-        "latest": "1.0.5"
+        "latest": "1.0.6"
       },
       "versions": {
         "1.0.0": {
@@ -80,6 +80,19 @@
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.0.5.zip",
           "sha256": "0a065d5198c45d458b944ca3c4faf3c04f1b4efcbaa9e4a7ee3386b9239409f4",
           "size": 1662,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.6": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.0.6.zip",
+          "sha256": "c82c2f55af57ace717f5688a42a54005f872107fb3f80fdc7dfbd7de60ffb7c6",
+          "size": 1664,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
