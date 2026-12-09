@@ -99,6 +99,12 @@ export default function SettingsComponent({
 							value={setting('debug')}
 							onValueChange={debug => storage.set({ debug })}
 						/>
+						<TableSwitchRow
+							icon={<TableRowAssetIcon name="TerminalIcon" />}
+							label="Toggle SilentDelete"
+							value={setting('enabled')}
+							onValueChange={debug => storage.set({ enabled })}
+						/>
 					</TableRowGroup>
 				</Stack>
 			</ScrollView>
