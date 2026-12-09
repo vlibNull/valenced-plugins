@@ -93,10 +93,12 @@ export default plugin<{ jsonStorage: Settings }>({
 
 				cleanup(
 					instead(http, 'del', function (args, original) {
+						if(!pluginEnabled) {
+							return Reflect.apply(original, this, args)
+						}
 						const [request] = args
 						const match =
 							!stopped &&
-							settings().pluginEnabled &&
 							typeof request?.url === 'string' &&
 							DELETE_MESSAGE_URL.exec(request.url)
 						if (!match) return Reflect.apply(original, this, args)
