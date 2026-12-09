@@ -1,5 +1,5 @@
-import { getStore } from "@valenced/discord/flux";
-import { lookupModule } from "@valenced/modules/finders";
+import { Stores } from "@valenced/discord/flux";
+import { waitForModules } from "@valenced/modules/finders";
 import { withProps } from "@valenced/modules/finders/filters";
 import { instead } from "@valenced/patcher";
 
@@ -11,6 +11,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const bypassIds = new Set<string>();
 
 let unpatch: (() => void) | undefined;
+let unsubActions: (() => void) | undefined;
+let unsubRest: (() => void) | undefined;
 
 interface MessageActionsModule {
   deleteMessage: (
@@ -43,68 +45,81 @@ interface UserStoreInstance {
 
 export default plugin({
   start() {
-    const [MessageActions] = lookupModule(
-      withProps<MessageActionsModule>("deleteMessage", "sendMessage")
+    let restApi: RestAPIModule | undefined;
+
+    unsubRest = waitForModules(
+      withProps<RestAPIModule>("get", "post", "del"),
+      (mod) => {
+        if (!restApi) restApi = mod;
+      }
     );
-    const [RestAPI] = lookupModule(
-      withProps<RestAPIModule>("get", "post", "del")
-    );
-    const MessageStore = getStore("MessageStore") as
-      | MessageStoreInstance
-      | undefined;
-    const UserStore = getStore("UserStore") as UserStoreInstance | undefined;
 
-    if (!MessageActions || !RestAPI || !MessageStore || !UserStore) {
-      console.error("[SilentDelete] Missing required Discord modules/stores");
-      return;
-    }
+    unsubActions = waitForModules(
+      withProps<MessageActionsModule>("deleteMessage", "sendMessage"),
+      (MessageActions) => {
+        if (unpatch) return;
 
-    unpatch = instead(
-      MessageActions,
-      "deleteMessage",
-      async (args, orig) => {
-        const [channelId, originalId] = args as [string, string, ...unknown[]];
+        unpatch = instead(
+          MessageActions,
+          "deleteMessage",
+          async (args, orig) => {
+            const [channelId, originalId] = args as [
+              string,
+              string,
+              ...unknown[],
+            ];
 
-        if (bypassIds.has(originalId)) {
-          bypassIds.delete(originalId);
-          return orig(...args);
-        }
+            if (bypassIds.has(originalId)) {
+              bypassIds.delete(originalId);
+              return orig(...args);
+            }
 
-        const msg = MessageStore.getMessage(channelId, originalId);
-        const me = UserStore.getCurrentUser();
+            const MessageStore = Stores.MessageStore as unknown as
+              | MessageStoreInstance
+              | undefined;
+            const UserStore = Stores.UserStore as unknown as
+              | UserStoreInstance
+              | undefined;
 
-        if (!msg || !me || msg.author?.id !== me.id) {
-          return orig(...args);
-        }
+            const msg = MessageStore?.getMessage(channelId, originalId);
+            const me = UserStore?.getCurrentUser();
 
-        try {
-          // 1. Send placeholder with nonce = originalId to overwrite client cache
-          const res = await RestAPI.post({
-            url: `/channels/${channelId}/messages`,
-            body: {
-              content: PLACEHOLDER_TEXT,
-              nonce: originalId,
-              enforce_nonce: false,
-              flags: SUPPRESS_NOTIFICATIONS,
-            },
-          });
+            if (!restApi || !msg || !me || msg.author?.id !== me.id) {
+              return orig(...args);
+            }
 
-          const placeholderId = res?.body?.id;
-          await sleep(STEP_DELAY_MS);
+            try {
+              const res = await restApi.post({
+                url: `/channels/${channelId}/messages`,
+                body: {
+                  content: PLACEHOLDER_TEXT,
+                  nonce: originalId,
+                  enforce_nonce: false,
+                  flags: SUPPRESS_NOTIFICATIONS,
+                },
+              });
 
-          // 2. Delete the placeholder message
-          if (placeholderId) {
-            bypassIds.add(placeholderId);
-            await orig(channelId, placeholderId);
-            await sleep(STEP_DELAY_MS);
+              const placeholderId = res?.body?.id;
+              await sleep(STEP_DELAY_MS);
+
+              if (placeholderId) {
+                bypassIds.add(placeholderId);
+                await orig(channelId, placeholderId);
+                await sleep(STEP_DELAY_MS);
+              }
+            } catch (err) {
+              console.warn(
+                "[SilentDelete] Nonce replacement failed, deleting normally:",
+                err
+              );
+            }
+
+            bypassIds.add(originalId);
+            return orig(...args);
           }
-        } catch (err) {
-          console.warn("[SilentDelete] Nonce replacement failed, deleting normally:", err);
-        }
+        );
 
-        // 3. Delete the original server-side message
-        bypassIds.add(originalId);
-        return orig(...args);
+        console.log("[SilentDelete] hooked MessageActions.deleteMessage");
       }
     );
 
@@ -112,11 +127,14 @@ export default plugin({
   },
 
   stop() {
+    unsubActions?.();
+    unsubActions = undefined;
+    unsubRest?.();
+    unsubRest = undefined;
     unpatch?.();
     unpatch = undefined;
     bypassIds.clear();
     console.log("[SilentDelete] stopped");
   },
 });
-
 
