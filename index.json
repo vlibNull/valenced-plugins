@@ -3,6 +3,30 @@
   "name": "Null's Black Market Repo",
   "description": "Making Plugins too cool for the main server. Gatekeep them or theyll prob be patched ^_^",
   "plugins": {
+    "com.null000.silent-delete-alpha": {
+      "name": "Silent Delete(Alpha Build)",
+      "description": "Ported by Null from Vencord's SilentDelete.",
+      "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
+      "icon": "TrashIcon",
+      "channels": {
+        "latest": "1.0.2"
+      },
+      "versions": {
+        "1.0.2": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.2.zip",
+          "sha256": "32c135858b5940998943d63311a6ae27faad025ed7ef2719592c007b08b33c6b",
+          "size": 2964,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "com.null000.silent-delete": {
       "name": "Silent Delete",
       "description": "Ported by Null from Vencord's SilentDelete.",
