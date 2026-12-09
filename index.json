@@ -9,7 +9,7 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.0.7"
+        "latest": "1.0.8"
       },
       "versions": {
         "1.0.2": {
@@ -89,6 +89,19 @@
               "version": "*"
             }
           }
+        },
+        "1.0.8": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.8.zip",
+          "sha256": "c69e102e54aa5fa5161a8b5fb7959c40ea2b5875c179ea4dd9140da608168af2",
+          "size": 2996,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
@@ -98,7 +111,7 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.1.8"
+        "latest": "1.1.9"
       },
       "versions": {
         "1.0.0": {
@@ -364,6 +377,19 @@
         "1.1.8": {
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.1.8.zip",
           "sha256": "7e061dc08f5e11a690a7cc058e6093da0c0b4f178594f08f224ec619107d4ce7",
+          "size": 2936,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.9": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.1.9.zip",
+          "sha256": "5101784ec6f86074ec6d28bd413a58736d8ed026030b9bc61910d93c331e449a",
           "size": 2936,
           "dependencies": {
             "valenced.api": {
