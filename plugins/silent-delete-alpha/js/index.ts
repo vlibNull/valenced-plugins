@@ -7,6 +7,7 @@ import SettingsComponent from './settings'
 import { DefaultSettings } from './shared'
 import type { DiscordModules } from '@valenced/discord/types'
 import type { Settings } from './shared'
+import { patchMessageActionSheet } from './actionsheet'
 
 interface HttpRequest {
 	url: string
@@ -85,6 +86,17 @@ export default plugin<{ jsonStorage: Settings }>({
 			stopped = true
 			inFlight.clear()
 		})
+
+		cleanup(
+    			patchMessageActionSheet(
+        			() => settings().pluginEnabled,
+        			() => {
+            				storage.set({
+                				pluginEnabled: !settings().pluginEnabled,
+            				})
+        			},
+    			),
+		)
 
 		cleanup(
 			getModules(withProps<{ HTTP: HTTP }>('HTTP'), ({ HTTP: http }) => {
