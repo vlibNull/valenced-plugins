@@ -9,13 +9,26 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.2": {
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.2.zip",
           "sha256": "32c135858b5940998943d63311a6ae27faad025ed7ef2719592c007b08b33c6b",
           "size": 2964,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.3": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.3.zip",
+          "sha256": "65f736c1ce4262f2f2d4e1750b9330e50612454b8244a4c3a3036680aa82a7b6",
+          "size": 2984,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
