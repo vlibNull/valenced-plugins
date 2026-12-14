@@ -4,7 +4,7 @@
   "name": "PQCrypt",
   "description": "Hybrid post-quantum message encryption with sharding",
   "author": "You",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
