@@ -73,6 +73,12 @@ export default plugin<{ jsonStorage: Settings }>({
 		const patched = new WeakSet<object>()
 		/** Deletions in progress, so a double tap shares one silent delete. */
 		const inFlight = new Map<string, Promise<unknown>>()
+		const forcedSilentDeletes = new Set<string>()
+		const normalDeleteRequests = new Set<string>()
+		let httpModule: HTTP | undefined
+
+		const deleteKey = (channelId: string, messageId: string) =>
+    			`${channelId}:${messageId}`
 
 		const settings = (): Settings => ({
 			...DefaultSettings,
@@ -85,38 +91,69 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(() => {
 			stopped = true
 			inFlight.clear()
+			forcedSilentDeletes.clear()
+			normalDeleteRequests.clear()
 		})
 
 		cleanup(
-    			patchMessageActionSheet(
-        			() => settings().pluginEnabled,
-        			() => {
-            				storage.set({
-                				pluginEnabled: !settings().pluginEnabled,
-            				})
-        			},
-    			),
+ 		   patchMessageActionSheet(
+		        (channelId, messageId) => {
+		            if (!httpModule) {
+		                log('HTTP module not available for Silent Delete')
+		                return
+		            }
+
+		            const key = deleteKey(channelId, messageId)
+
+		            forcedSilentDeletes.add(key)
+
+		            void httpModule
+		                .del({
+		                    url: `/channels/${channelId}/messages/${messageId}`,
+		                })
+		                .catch(error => {
+		                    forcedSilentDeletes.delete(key)
+		                    log('Long-press Silent Delete failed', error)
+		                })
+		        },
+		        (channelId, messageId) => {
+		            normalDeleteRequests.add(deleteKey(channelId, messageId))
+		        },
+		    ),
 		)
 
 		cleanup(
 			getModules(withProps<{ HTTP: HTTP }>('HTTP'), ({ HTTP: http }) => {
+				httpModule = http
 				if (patched.has(http)) return
 				patched.add(http)
 
 				cleanup(
 					instead(http, 'del', function (args, original) {
-						if (!settings().pluginEnabled) {
-    							log('Plugin disabled - allowing normal deletion')
-    							return Reflect.apply(original, this, args)
-						}
 						const [request] = args
 						const match =
-							!stopped &&
-							typeof request?.url === 'string' &&
-							DELETE_MESSAGE_URL.exec(request.url)
+						    !stopped &&
+						    typeof request?.url === 'string' &&
+						    DELETE_MESSAGE_URL.exec(request.url)
+
 						if (!match) return Reflect.apply(original, this, args)
 
 						const [, channelId, messageId] = match
+						const key = deleteKey(channelId, messageId)
+
+						if (normalDeleteRequests.delete(key)) {
+						    log('Regular Delete - allowing normal deletion')
+						    return Reflect.apply(original, this, args)
+						}
+
+						const forcedSilentDelete = forcedSilentDeletes.delete(
+						    key,
+						)
+
+						if (!settings().pluginEnabled && !forcedSilentDelete) {
+						    log('Plugin disabled - allowing normal deletion')
+						    return Reflect.apply(original, this, args)
+						}
 						try {
 							if (!isOwnSentMessage(channelId, messageId))
 								return Reflect.apply(original, this, args)

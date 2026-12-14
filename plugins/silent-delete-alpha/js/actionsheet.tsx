@@ -1,3 +1,4 @@
+
 import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
@@ -12,7 +13,11 @@ type MessageActionSheet = FC<{
     channel: { id: string }
 }>
 
-type Element = ReactElement<{ children?: ReactNode }>
+type Element = ReactElement<{
+    children?: ReactNode
+    label?: ReactNode
+    onPress?: (...args: any[]) => unknown
+}>
 
 function findActionSheet(element: unknown): Element | undefined {
     if (!element || typeof element !== 'object') return
@@ -32,9 +37,43 @@ function findActionSheet(element: unknown): Element | undefined {
     return findActionSheet(node.props?.children)
 }
 
+function markRegularDelete(
+    element: unknown,
+    onNormalDelete: () => void,
+): void {
+    if (!element || typeof element !== 'object') return
+
+    if (Array.isArray(element)) {
+        for (const child of element) {
+            markRegularDelete(child, onNormalDelete)
+        }
+        return
+    }
+
+    const node = element as Element
+
+    if (
+        node.type === ActionSheetRow &&
+        typeof node.props.label === 'string' &&
+        /delete/i.test(node.props.label) &&
+        typeof node.props.onPress === 'function'
+    ) {
+        const originalOnPress = node.props.onPress
+
+        node.props.onPress = function (this: unknown, ...args: any[]) {
+            onNormalDelete()
+            return Reflect.apply(originalOnPress, this, args)
+        }
+
+        return
+    }
+
+    markRegularDelete(node.props?.children, onNormalDelete)
+}
+
 export function patchMessageActionSheet(
-    isEnabled: () => boolean,
-    toggle: () => void,
+    onSilentDelete: (channelId: string, messageId: string) => void,
+    onNormalDelete: (channelId: string, messageId: string) => void,
 ) {
     let unpatch: (() => void) | undefined
 
@@ -45,24 +84,24 @@ export function patchMessageActionSheet(
 
             unpatch = instead(module, 'default', (args, original) => {
                 const tree = Reflect.apply(original, undefined, args) as Element
+                const [{ message, channel }] = args
 
                 const sheet = findActionSheet(tree)
                 if (!sheet) return tree
 
-                const enabled = isEnabled()
+		markRegularDelete(sheet.props.children, () => {
+			onNormalDelete(channel.id, message.id)
+		})
+
                 const children = [sheet.props.children].flat().filter(Boolean)
 
                 children.push(
                     <ActionSheetRow.Group>
                         <ActionSheetRow
-                            label={
-                                enabled
-                                    ? 'Disable Silent Delete'
-                                    : 'Enable Silent Delete'
-                            }
+                            label="Silent Delete"
                             onPress={() => {
                                 ActionSheetActionCreators.hideActionSheet()
-                                toggle()
+                                onSilentDelete(channel.id, message.id)
                             }}
                         />
                     </ActionSheetRow.Group>,
@@ -81,3 +120,4 @@ export function patchMessageActionSheet(
         unpatch?.()
     }
 }
+
