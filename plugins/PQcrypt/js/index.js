@@ -1,6 +1,8 @@
 import { instead, before, after } from '@valenced/patcher'
 import { getModules, lookupModule } from '@valenced/modules/finders'
 import { withName, withProps } from '@valenced/modules/finders/filters'
+import * as React from 'react'
+import * as RN from 'react-native'
 import * as C from './core'
 import { makeBar } from './ui'
 
@@ -20,7 +22,6 @@ export default plugin({
     if (!globalThis.crypto?.getRandomValues) return alert('PQCrypt: no secure random source, NOT running')
     const storage = find('getItem', 'setItem', 'removeItem'), users = find('getCurrentUser', 'getUser')
     const dispatcher = find('dispatch', 'subscribe'), actions = find('sendMessage', 'editMessage')
-    const React = find('createElement', 'useState'), RN = find('View', 'Text', 'TextInput', 'Modal')
     const fsm = globalThis.nativeModuleProxy?.NativeFileModule ?? globalThis.nativeModuleProxy?.RTNFileManager ?? globalThis.nativeModuleProxy?.DCDFileManager
     if (!storage || !users || !actions) return alert('PQCrypt: Discord modules not found, NOT running')
     const me = () => users.getCurrentUser().id
@@ -163,7 +164,6 @@ export default plugin({
     dispatcher?.subscribe('MESSAGE_CREATE', onCreate)
     cleanup(() => dispatcher?.unsubscribe('MESSAGE_CREATE', onCreate))
 
-    if (!React || !RN) return alert('PQCrypt: UI modules not found, use !enc commands')
     const Bar = makeBar(React, RN, api, ready)
     getModules(withName('ChatInputGuardWrapper'), mod => {
       cleanup(after(mod, 'default', tree => React.createElement(RN.View, null, React.createElement(Bar, { channelId: find('getChannelId', 'getVoiceChannelId')?.getChannelId() }), tree)))

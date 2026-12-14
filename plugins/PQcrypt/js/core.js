@@ -1,10 +1,4 @@
-import { ml_kem768 as kem } from '@noble/post-quantum/ml-kem.js'
-import { x25519 } from '@noble/curves/ed25519.js'
-import { hkdf } from '@noble/hashes/hkdf.js'
-import { scryptAsync } from '@noble/hashes/scrypt.js'
-import { sha256 } from '@noble/hashes/sha2.js'
-import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
-import { bytesToHex as hex, hexToBytes as un, concatBytes as cat, randomBytes } from '@noble/hashes/utils.js'
+import { ml_kem768 as kem, x25519, hkdf, sha256, scryptAsync, xchacha20poly1305, bytesToHex as hex, hexToBytes as un, concatBytes as cat, randomBytes } from './vendor/noble.js'
 
 // Hermes may lack TextEncoder
 const utf8 = s => Uint8Array.from(unescape(encodeURIComponent(s)), c => c.charCodeAt(0))
