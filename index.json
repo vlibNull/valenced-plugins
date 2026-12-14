@@ -9,13 +9,26 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.0.10"
+        "latest": "1.0.11"
       },
       "versions": {
         "1.0.10": {
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.10.zip",
           "sha256": "6108e9dbc01f80f134a753cbe258e537550b4f947ef2ecd840b5ee1c68209f9f",
           "size": 3312,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.11": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.11.zip",
+          "sha256": "0a8e14f590b99541480ffcbc2ac52ec14df2a06bd269ecab8b84df5f733031a0",
+          "size": 3582,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -137,7 +150,7 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.1.11"
+        "latest": "1.1.12"
       },
       "versions": {
         "1.0.0": {
@@ -339,6 +352,19 @@
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.1.11.zip",
           "sha256": "610837c078b810c287762106ad863e8858fbb9a8c0f4566066c4c5ed3af697ee",
           "size": 2937,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.12": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.1.12.zip",
+          "sha256": "34d7cf66523e6e2e3db1f1752dde87c0b364742d01050416e8d52390724d6a11",
+          "size": 2938,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
