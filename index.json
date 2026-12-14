@@ -9,7 +9,7 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.0.14"
+        "latest": "1.0.15"
       },
       "versions": {
         "1.0.10": {
@@ -41,6 +41,19 @@
         "1.0.14": {
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.14.zip",
           "sha256": "8b279a0d448a2506c01da9fde38ead231ce9ba7c5932f437f0fb5d018331a001",
+          "size": 3583,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.15": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete-alpha@1.0.15.zip",
+          "sha256": "bd8e92b8e4d899d6856bff9d0ee02e2e186faf77f98550935e566dee3ca8a5ad",
           "size": 3583,
           "dependencies": {
             "valenced.api": {
@@ -163,7 +176,7 @@
       "author": "Null000_ <954906995431989260> (https://discord.com \"Website\")",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.1.15"
+        "latest": "1.1.16"
       },
       "versions": {
         "1.0.0": {
@@ -400,6 +413,19 @@
             }
           }
         },
+        "1.1.16": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.1.16.zip",
+          "sha256": "81bcfa2c3f039365b3df8262dea3d3b970a0994a9f187dd099ee0a804c0280a2",
+          "size": 2938,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
         "1.1.2": {
           "url": "https://vlibnull.github.io/valenced-plugins/pool/com.null000.silent-delete@1.1.2.zip",
           "sha256": "228e03669398bfd23ecc189732223e43787c41331a5d642fb48e702345019d22",
@@ -511,12 +537,25 @@
       "description": "Hybrid post-quantum message encryption with sharding",
       "author": "You",
       "channels": {
-        "latest": "0.1.1"
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.1": {
           "url": "https://vlibnull.github.io/valenced-plugins/pool/local.pqcrypt@0.1.1.zip",
           "sha256": "b6d23015375b2bb8c2c1ab13b35e3d4a9e3e86e1c9fb509c2004fffafe1193b1",
+          "size": 36991,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.2": {
+          "url": "https://vlibnull.github.io/valenced-plugins/pool/local.pqcrypt@0.1.2.zip",
+          "sha256": "231f0a3dea15af9563294a3c87db0758807dc0301365e5a7527ed33f27079513",
           "size": 36991,
           "dependencies": {
             "valenced.api": {
